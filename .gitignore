@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+Thumbs.db
+Kositasi_jurnal/pdf_slr/*.pdf
+Kositasi_jurnal/hasil_slr_lama/

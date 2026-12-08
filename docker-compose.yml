@@ -1,0 +1,52 @@
+services:
+  kositasi:
+    build:
+      context: ./Kositasi_jurnal
+      dockerfile: dockerfile
+    image: ko-sitasi:latest
+    container_name: ppw-kositasi
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      STREAMLIT_SERVER_BASE_URL_PATH: /kositasi
+      STREAMLIT_THEME_BASE: dark
+      # Hanya dipakai bila menjalankan pipeline (jalankan.py), bukan dasbor.
+      # Isi lewat file .env, JANGAN ditulis langsung di sini.
+      SCOPUS_API_KEY: ${SCOPUS_API_KEY:-}
+    volumes:
+      # Data hasil SLR di-mount agar bisa diperbarui tanpa build ulang
+      - ./Kositasi_jurnal/hasil_slr:/app/hasil_slr
+      - ./Kositasi_jurnal/hasil_graf:/app/hasil_graf
+      - ./Kositasi_jurnal/pdf_slr:/app/pdf_slr
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8501/kositasi/_stcore/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  pagerank:
+    build:
+      context: ./pagerank
+      dockerfile: Dockerfile
+    image: ppw-pagerank:latest
+    container_name: ppw-pagerank
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Jakarta
+      STREAMLIT_SERVER_BASE_URL_PATH: /pagerank
+
+  nginx:
+    image: nginx:alpine
+    container_name: ppw-nginx
+    restart: unless-stopped
+    ports:
+      - "9012:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./portal:/usr/share/nginx/html:ro
+    depends_on:
+      - kositasi
+      - pagerank
+    environment:
+      TZ: Asia/Jakarta
